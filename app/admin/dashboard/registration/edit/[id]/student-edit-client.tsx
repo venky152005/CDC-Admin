@@ -34,7 +34,7 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
 
         const loadingToast = toast.loading('Loading student details...');
 
-        const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/updateStudents`, { _id: studentId }, {
+        const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getregistration`, { _id: studentId }, {
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -108,7 +108,7 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
       }
 
       // Make API call to update student data
-      const response = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/admin/updateStudents`, 
+      const response = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/admin/updateregistration`, 
         { ...student },
         {
           headers: {

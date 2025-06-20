@@ -1,191 +1,364 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import axios from 'axios';
-import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
-import { 
-  MagnifyingGlassIcon,
-  PlusIcon
-} from '@heroicons/react/24/outline';
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { toast } from "@/components/ui/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { PlusIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
+import axios from "axios";
+
+interface Student {
+  id: string;
+  name: string;
+  email: string;
+  department: string;
+  year: string;
+  dateAdded: string;
+}
 
 export default function StudentsClient() {
-  const [students, setStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const router = useRouter();
-
-  useEffect(() => {
-    const fetchStudents = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        
-        if (!token) {
-          setError('Authentication required');
-          setLoading(false);
-          toast.error('Authentication required. Please log in.');
-          return;
-        }
-
-        const loadingToast = toast.loading('Loading students...');
-
-        const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstudents`, {},{
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
-
-        if (response.data.success && response.data.register) {
-          setStudents(response.data.register);
-          toast.success(`${response.data.register.length} students loaded successfully`, { id: loadingToast });
-        } else {
-          setError('Failed to load students data');
-          toast.error('Failed to load students data', { id: loadingToast });
-        }
-        setLoading(false);
-      } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Failed to load students data';
-        setError(errorMessage);
-        toast.error(errorMessage);
-        setLoading(false);
-        console.error('Error fetching students:', err);
-      }
-    };
-
-    fetchStudents();
-  }, []);
-
-  const filteredStudents = students.filter((student: any) => 
-    student.studentName?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    student.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    student.registerNumber?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [department, setDepartment] = useState("");
+  const [year, setYear] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   
-  const handleViewStudent = (studentId: string) => {
-    router.push(`/admin/dashboard/students/${studentId}`);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [search, setSearch] = useState("");
+
+  useEffect(()=>{
+    try{
+    const fetchStudents = async ()=>{
+      const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstudents`,{
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });   
+      setStudents(response.data.students);
+      };
+      fetchStudents();
+    }
+    catch(error){
+      toast({
+        title: "Error",
+        description: "Failed to fetch students",
+      });
+    }
+  },[]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setFile(e.target.files[0]);
+    }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-150px)]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600"></div>
-      </div>
-    );
-  }
+  const handleFileUpload = async () => {
+    if (!file) {
+      toast({
+        title: "Error",
+        description: "Please select a file to upload",
+        variant: "destructive",
+      });
+      return;
+    }
 
-  if (error) {
-    return (
-      <div className="p-6">
-        <div className="bg-red-400/10 p-4 rounded-lg">
-          <h2 className="text-red-400 font-medium">Error</h2>
-          <p className="text-red-300">{error}</p>
-        </div>
-      </div>
-    );
-  }
+    setIsLoading(true);
+    
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/addstudents`, formData,{
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+
+      if(response.data.success){
+        toast({
+          title: "Success",
+          description: response.data.message,
+        });
+      }
+      else{
+        toast({
+          title: "Error",
+          description: response.data.message,
+          variant: "destructive",
+        });
+      }
+      
+      
+    //   // Simulate adding new students from the Excel file
+    //   const newStudents = [
+    //     {
+    //       id: (students.length + 1).toString(),
+    //       name: "Excel Student 1",
+    //       email: "excel1@example.com",
+    //       department: "Data Science",
+    //       year: "1st Year",
+    //       dateAdded: new Date().toISOString().split("T")[0]
+    //     },
+    //     {
+    //       id: (students.length + 2).toString(),
+    //       name: "Excel Student 2",
+    //       email: "excel2@example.com",
+    //       department: "Information Technology",
+    //       year: "2nd Year",
+    //       dateAdded: new Date().toISOString().split("T")[0]
+    //     }
+    //   ];
+      
+      //   setStudents([...students, ...newStudents]);
+      setFile(null);
+      setDialogOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to upload students",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleManualAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!email || !password || !name || !department || !year) {
+      toast({
+        title: "Error",
+        description: "Please fill all fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    
+    try {
+     
+        const response = await axios.post("http://localhost:8000/admin/addstudentmanually", {name, department, year, email, password},{
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+
+        if(response.data.success){
+          toast({
+            title: "Success",
+            description: response.data.message,
+          });
+
+          setEmail("");
+          setPassword("");
+          setName("");
+          setDepartment("");
+          setYear("");
+          
+          setDialogOpen(false);
+        }
+        else{   
+          toast({
+            title: "Error",
+            description: response.data.message,
+            variant: "destructive",
+          });
+        }
+      
+    
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add student",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    <div>
-      <div className="mb-6 flex flex-col sm:flex-row justify-between gap-4">
-        <h1 className="text-xl font-medium text-white">Students</h1>
-        
-        <div className="flex items-center gap-3">
-          {/* Search */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search students..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full sm:w-64 bg-gray-900 text-gray-300 rounded-lg pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-purple-600"
-            />
-            <MagnifyingGlassIcon className="absolute left-3 top-2.5 w-4 h-4 text-gray-500" />
-          </div>
-          
-          {/* Add Student Button */}
-          <button 
-            className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-1 text-sm"
-            onClick={() => toast.success('Add student functionality will be implemented soon!')}
-          >
-            <PlusIcon className="w-4 h-4" />
-            Add Student
-          </button>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-medium text-white">Students Management</h1>
+          <p className="text-sm text-gray-400">Manage and view all students in the system</p>
         </div>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-purple-600 text-white hover:bg-purple-700">
+              <PlusIcon className="w-4 h-4 mr-2" />
+              Add Student
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[600px]">
+            <DialogHeader>
+              <DialogTitle>Add New Student</DialogTitle>
+              <DialogDescription>
+                Add a new student manually or upload a list of students via Excel
+              </DialogDescription>
+            </DialogHeader>
+            
+            <Tabs defaultValue="manual" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-4">
+                <TabsTrigger value="manual">Add Manually</TabsTrigger>
+                <TabsTrigger value="excel">Upload Excel</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="manual">
+                <form onSubmit={handleManualAdd} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name" className="text-gray-300">Full Name</Label>
+                      <Input 
+                        id="name" 
+                        placeholder="John Doe" 
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="bg-gray-800 border-gray-700 text-gray-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="email" className="text-gray-300">Email</Label>
+                      <Input 
+                        id="email" 
+                        type="email" 
+                        placeholder="john@example.com" 
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="bg-gray-800 border-gray-700 text-gray-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="password" className="text-gray-300">Password</Label>
+                      <Input 
+                        id="password" 
+                        type="password" 
+                        placeholder="••••••••" 
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="bg-gray-800 border-gray-700 text-gray-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="department" className="text-gray-300">Department</Label>
+                      <Input 
+                        id="department" 
+                        placeholder="Computer Science" 
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        className="bg-gray-800 border-gray-700 text-gray-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="year" className="text-gray-300">Year</Label>
+                      <Input 
+                        id="year" 
+                        placeholder="1st Year" 
+                        value={year}
+                        onChange={(e) => setYear(e.target.value)}
+                        className="bg-gray-800 border-gray-700 text-gray-200"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter className="mt-6">
+                    <Button type="submit" disabled={isLoading} className="bg-purple-600 hover:bg-purple-700">
+                      {isLoading ? "Adding..." : "Add Student"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </TabsContent>
+              
+              <TabsContent value="excel">
+                <div className="space-y-4">
+                  <div className="grid w-full items-center gap-4">
+                    <div className="flex flex-col space-y-2">
+                      <Label htmlFor="excel-file" className="text-gray-300">Excel File</Label>
+                      <Input 
+                        id="excel-file" 
+                        type="file" 
+                        accept=".xlsx, .xls" 
+                        onChange={handleFileChange}
+                        className="bg-gray-800 border-gray-700 text-gray-200"
+                      />
+                      <p className="text-sm text-gray-500">
+                        File must be in .xlsx or .xls format
+                      </p>
+                    </div>
+                  </div>
+                  <DialogFooter className="mt-6">
+                    <Button onClick={handleFileUpload} disabled={isLoading || !file} className="bg-purple-600 hover:bg-purple-700">
+                      {isLoading ? "Uploading..." : "Upload Students"}
+                    </Button>
+                  </DialogFooter>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Students Table */}
-      <div className="bg-gray-900/50 rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="text-gray-400 text-sm border-b border-gray-800">
-                <th className="text-left py-4 px-6 font-normal">Name</th>
-                <th className="text-left py-4 px-6 font-normal">Email</th>
-                <th className="text-left py-4 px-6 font-normal">Register Number</th>
-                <th className="text-left py-4 px-6 font-normal">Department</th>
-                <th className="text-left py-4 px-6 font-normal">Batch</th>
-                <th className="text-left py-4 px-6 font-normal">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm">
-              {filteredStudents.length > 0 ? (
-                filteredStudents.map((student: any) => (
-                  <tr key={student._id} className="border-b border-gray-800 last:border-0 hover:bg-gray-800/30">
-                    <td className="py-4 px-6">
-                      <div className="flex items-center">
-                        <div className="h-9 w-9 rounded-full bg-purple-600/20 text-purple-400 flex items-center justify-center text-sm font-medium mr-3">
-                          {student.studentName?.charAt(0) || 'S'}
-                        </div>
-                        <span className="text-gray-300">{student.studentName}</span>
-                      </div>
-                    </td>
-                    <td className="py-4 px-6 text-gray-400">{student.email}</td>
-                    <td className="py-4 px-6 text-gray-400">{student.registerNumber}</td>
-                    <td className="py-4 px-6 text-gray-400">{student.ugStream}</td>
-                    <td className="py-4 px-6 text-gray-400">{student.batch}</td>
-                    <td className="py-4 px-6">
-                      <a 
-                        href="#" 
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleViewStudent(student._id);
-                          toast.loading(`Loading details for ${student.studentName}...`);
-                        }} 
-                        className="text-blue-400 hover:text-blue-300 font-medium text-sm transition-colors"
-                      >
-                        View
-                      </a>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-gray-400">
-                    {searchTerm ? 'No students match your search' : 'No students found'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        
-        {/* Pagination */}
-        {filteredStudents.length > 0 && (
-          <div className="px-6 py-3 border-t border-gray-800 flex items-center justify-between">
-            <div className="text-sm text-gray-400">
-              Showing <span className="text-gray-300">1</span> to <span className="text-gray-300">{filteredStudents.length}</span> of <span className="text-gray-300">{filteredStudents.length}</span> students
-            </div>
-            <div className="flex items-center gap-2">
-              <button className="px-3 py-1 rounded border border-gray-700 text-gray-400 text-sm disabled:opacity-50">
-                Previous
-              </button>
-              <button className="px-3 py-1 rounded border border-gray-700 text-gray-400 text-sm disabled:opacity-50">
-                Next
-              </button>
-            </div>
+      <div className="bg-gray-900/50 rounded-xl border border-gray-800/50">
+        <div className="flex items-center justify-between p-4 border-b border-gray-800/50">
+          <h2 className="text-base font-medium text-white">Student List</h2>
+          <div className="flex items-center gap-2">
+            <Input 
+              placeholder="Search students..." 
+              className="w-[240px] bg-gray-800/80 border-gray-700 text-gray-300 h-9"
+            />
+            <button className="text-gray-500">
+              <EllipsisHorizontalIcon className="w-5 h-5" />
+            </button>
           </div>
-        )}
+        </div>
+        <div className="p-4">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-gray-800/50 hover:bg-gray-800/50">
+                  <TableHead className="text-gray-400">Name</TableHead>
+                  <TableHead className="text-gray-400">Email</TableHead>
+                  <TableHead className="text-gray-400">Department</TableHead>
+                  <TableHead className="text-gray-400">Year</TableHead>
+                  <TableHead className="text-gray-400">Date Added</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {students.map((student) => (
+                  <TableRow key={student.id} className="border-gray-800/50 hover:bg-gray-800/50">
+                    <TableCell className="font-medium text-white">{student.name}</TableCell>
+                    <TableCell className="text-gray-300">{student.email}</TableCell>
+                    <TableCell className="text-gray-300">{student.department}</TableCell>
+                    <TableCell className="text-gray-300">{student.year}</TableCell>
+                    <TableCell className="text-gray-300">{student.dateAdded}</TableCell>
+                  </TableRow>
+                ))}
+                {students.length === 0 && (
+                  <TableRow className="border-gray-800/50">
+                    <TableCell colSpan={5} className="text-center text-gray-400">
+                      No students found
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+              <TableCaption className="text-gray-500">
+                A list of all students in the system.
+              </TableCaption>
+            </Table>
+          </div>
+        </div>
       </div>
     </div>
   );

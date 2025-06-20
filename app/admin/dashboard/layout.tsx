@@ -17,11 +17,11 @@ import {
 
 const menuItems = [
   { id: 'dashboard', name: 'Dashboard', icon: HomeIcon, path: '/admin/dashboard' },
-  { id: 'students', name: 'Students', icon: UsersIcon, path: '/admin/dashboard/students' },
+  { id: 'registration', name: 'Registration', icon: DocumentChartBarIcon, path: '/admin/dashboard/registration' },
   { id: 'activity', name: 'Activity', icon: ChatBubbleLeftIcon, path: '/admin/dashboard/activity' },
   { id: 'message', name: 'Message', icon: ChatBubbleLeftIcon, path: '/admin/dashboard/message' },
   { id: 'teams', name: 'Staffs', icon: UsersIcon, path: '/admin/dashboard/staffs' },
-  { id: 'report', name: 'Report', icon: DocumentChartBarIcon, path: '/admin/dashboard/report' },
+  { id: 'students', name: 'Student', icon: UsersIcon, path: '/admin/dashboard/students' },
 ];
 
 const paymentItems = [
@@ -68,7 +68,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         {/* Logo */}
         <div className="flex items-center gap-2 px-4 mb-8">
           <div className="text-purple-500 text-xl">✕</div>
-          <span className="text-[15px] font-medium text-white">HR Manager</span>
+          <span className="text-[15px] font-medium text-white">JIT CDC</span>
         </div>
 
         {/* Main Menu */}

@@ -47,7 +47,7 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
 
         // In a real implementation, you would fetch student details by ID
         // For now, we'll simulate getting student details from the same endpoint
-        const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstudents`, { _id: studentId }, {
+        const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getregistration`, { _id: studentId }, {
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -102,7 +102,7 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
 
   const handleEdit = () => {
     // Navigate to the edit page with the student ID
-    router.push(`/admin/dashboard/students/edit/${studentId}`);
+    router.push(`/admin/dashboard/registration/edit/${studentId}`);
   };
 
   const handleAccept = async () => {
@@ -163,7 +163,7 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
       toast.success(`${student.studentName}'s record has been deleted`, { id: loadingToast });
       // Navigate back to the students list
       setTimeout(() => {
-        router.push('/admin/dashboard/students');
+        router.push('/admin/dashboard/registration');
       }, 1000);
     }
     } catch (err: any) {

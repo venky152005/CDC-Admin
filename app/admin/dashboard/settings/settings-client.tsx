@@ -260,27 +260,27 @@ export default function SettingsClient() {
             )}
 
             {activeSection === 'appearance' && (
-              <div>
-                <h2 className="text-lg font-medium text-white mb-6">Appearance Settings</h2>
-                <div className="space-y-6">
-                  <div>
-                    <label className="block text-sm text-gray-400 mb-4">Theme</label>
-                    <div className="grid grid-cols-3 gap-4">
-                      {['Dark', 'Light', 'System'].map((themeOption) => (
-                        <button
-                          key={themeOption}
-                          onClick={() => handleThemeChange(themeOption)}
-                          className={`flex items-center justify-center px-4 py-3 rounded-lg ${
-                            theme === themeOption 
-                              ? 'bg-purple-600 text-white' 
-                              : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-                          }`}
-                        >
-                          {themeOption}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              // <div>
+              //   <h2 className="text-lg font-medium text-white mb-6">Appearance Settings</h2>
+              //   <div className="space-y-6">
+              //     <div>
+              //       <label className="block text-sm text-gray-400 mb-4">Theme</label>
+              //       <div className="grid grid-cols-3 gap-4">
+              //         {['Dark', 'Light', 'System'].map((themeOption) => (
+              //           <button
+              //             key={themeOption}
+              //             onClick={() => handleThemeChange(themeOption)}
+              //             className={`flex items-center justify-center px-4 py-3 rounded-lg ${
+              //               theme === themeOption 
+              //                 ? 'bg-purple-600 text-white' 
+              //                 : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+              //             }`}
+              //           >
+              //             {themeOption}
+              //           </button>
+              //         ))}
+              //       </div>
+              //     </div>
                   <div>
                     <label className="block text-sm text-gray-400 mb-4">Accent Color</label>
                     <div className="grid grid-cols-6 gap-4">
@@ -302,8 +302,8 @@ export default function SettingsClient() {
                       ))}
                     </div>
                   </div>
-                </div>
-              </div>
+                // </div>
+              //  </div> 
             )}
 
             {activeSection === 'privacy' && (
