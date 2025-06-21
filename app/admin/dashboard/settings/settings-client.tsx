@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import {
   UserIcon,
   BellIcon,
@@ -21,15 +22,7 @@ const settingsSections = [
 
 export default function SettingsClient() {
   const [activeSection, setActiveSection] = useState('profile');
-  const [theme, setTheme] = useState('Dark');
   const [accentColor, setAccentColor] = useState('purple');
-
-  // Function to handle theme change
-  const handleThemeChange = (selectedTheme: string) => {
-    setTheme(selectedTheme);
-    // In a real app, you'd apply the theme to the document here
-    console.log(`Theme changed to: ${selectedTheme}`);
-  };
 
   // Function to handle accent color change
   const handleColorChange = (selectedColor: string) => {
@@ -78,10 +71,12 @@ export default function SettingsClient() {
                   <h2 className="text-lg font-medium text-white mb-4">Profile Settings</h2>
                   <div className="flex items-center gap-6 mb-6">
                     <div className="relative">
-                      <img
+                      <Image
                         src="https://ui-avatars.com/api/?name=Admin+User&background=818cf8&color=fff"
                         alt="Profile"
-                        className="w-24 h-24 rounded-xl"
+                        width={96}
+                        height={96}
+                        className="rounded-xl"
                       />
                       <button className="absolute bottom-0 right-0 bg-purple-600 text-white p-2 rounded-lg">
                         <UserIcon className="w-4 h-4" />
@@ -260,27 +255,6 @@ export default function SettingsClient() {
             )}
 
             {activeSection === 'appearance' && (
-              // <div>
-              //   <h2 className="text-lg font-medium text-white mb-6">Appearance Settings</h2>
-              //   <div className="space-y-6">
-              //     <div>
-              //       <label className="block text-sm text-gray-400 mb-4">Theme</label>
-              //       <div className="grid grid-cols-3 gap-4">
-              //         {['Dark', 'Light', 'System'].map((themeOption) => (
-              //           <button
-              //             key={themeOption}
-              //             onClick={() => handleThemeChange(themeOption)}
-              //             className={`flex items-center justify-center px-4 py-3 rounded-lg ${
-              //               theme === themeOption 
-              //                 ? 'bg-purple-600 text-white' 
-              //                 : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-              //             }`}
-              //           >
-              //             {themeOption}
-              //           </button>
-              //         ))}
-              //       </div>
-              //     </div>
                   <div>
                     <label className="block text-sm text-gray-400 mb-4">Accent Color</label>
                     <div className="grid grid-cols-6 gap-4">
@@ -302,8 +276,6 @@ export default function SettingsClient() {
                       ))}
                     </div>
                   </div>
-                // </div>
-              //  </div> 
             )}
 
             {activeSection === 'privacy' && (

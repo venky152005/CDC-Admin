@@ -13,8 +13,61 @@ interface StudentEditProps {
   studentId: string;
 }
 
+// Define proper types for student data
+interface Student {
+  _id: string;
+  studentName?: string;
+  gender?: string;
+  dob?: string;
+  email?: string;
+  phone?: string;
+  parentMobile?: string;
+  nativeLocation?: string;
+  registerNumber?: string;
+  ugDegree?: string;
+  ugStream?: string;
+  batch?: string;
+  tenthScore?: string;
+  tenthYOP?: string;
+  twelthScore?: string;
+  twelthYOP?: string;
+  diplomaScore?: string;
+  diplomaYOP?: string;
+  ugScoreCGPA?: string;
+  activeBacklogs?: string;
+  interestedStream?: string;
+  anyOnlineCourse?: string;
+  aadharNumber?: string;
+  panNumber?: string;
+  [key: string]: string | boolean | undefined | null; // Allow for additional dynamic properties
+}
+
+// Define error type for API errors
+interface ApiError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message?: string;
+}
+
+// Define form field type
+interface FormField {
+  label: string;
+  name: string;
+  value: string | undefined | "";
+  type?: string;
+}
+
+// Define form group type
+interface FormGroup {
+  title: string;
+  fields: FormField[];
+}
+
 export default function StudentEditClient({ studentId }: StudentEditProps) {
-  const [student, setStudent] = useState<any>({});
+  const [student, setStudent] = useState<Student>({_id: studentId});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +98,7 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
           if (Array.isArray(response.data.register)) {
             // If it's an array, find the student with matching ID
             const foundStudent = response.data.register.find(
-              (s: any) => s._id === studentId
+              (s: Student) => s._id === studentId
             );
             
             if (foundStudent) {
@@ -69,12 +122,13 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
         }
         
         setLoading(false);
-      } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Failed to load student data';
+      } catch (err: unknown) {
+        const error = err as ApiError;
+        const errorMessage = error.response?.data?.message || 'Failed to load student data';
         setError(errorMessage);
         toast.error(errorMessage);
         setLoading(false);
-        console.error('Error fetching student details:', err);
+        console.error('Error fetching student details:', error);
       }
     };
 
@@ -126,8 +180,9 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
       } else {
         toast.error('Failed to update student', { id: loadingToast });
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Failed to update student';
+    } catch (err: unknown) {
+      const error = err as ApiError;
+      const errorMessage = error.response?.data?.message || 'Failed to update student';
       toast.error(errorMessage, { id: loadingToast });
     } finally {
       setSaving(false);
@@ -161,7 +216,7 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
   }
 
   // Create form field groups based on the sections from the details page
-  const formGroups = [
+  const formGroups: FormGroup[] = [
     {
       title: "Personal Information",
       fields: [
@@ -230,8 +285,8 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
                   <label htmlFor={field.name} className="text-sm text-gray-500 mb-1">
                     {field.label}
                   </label>
-                  <input
-                    type={field.type || "text"}
+                                    <input
+                    type={(field as FormField).type || "text"}
                     id={field.name}
                     name={field.name}
                     value={field.value}

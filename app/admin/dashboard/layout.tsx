@@ -2,9 +2,9 @@
 
 import { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import Image from 'next/image';
 import { 
   HomeIcon,
-  CalendarIcon,
   UsersIcon,
   ChatBubbleLeftIcon,
   DocumentChartBarIcon,
@@ -83,11 +83,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         {/* User Profile */}
         <div className="mt-auto pt-4 border-t border-gray-800/50">
           <div className="flex items-center gap-3 px-4">
-            <img
-              src="https://ui-avatars.com/api/?name=Austin+Martin&background=818cf8&color=fff"
-              alt="User"
-              className="w-8 h-8 rounded-lg"
-            />
+            <div className="relative w-8 h-8">
+              <Image
+                src="https://ui-avatars.com/api/?name=Austin+Martin&background=818cf8&color=fff"
+                alt="User"
+                fill
+                sizes="32px"
+                className="rounded-lg object-cover"
+                unoptimized
+              />
+            </div>
             <div>
               <p className="text-[13px] font-medium text-white">Austin Martin</p>
               <p className="text-[11px] text-gray-500">HR Manager</p>

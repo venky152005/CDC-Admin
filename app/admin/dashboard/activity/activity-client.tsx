@@ -1,7 +1,8 @@
- 'use client';
+'use client';
 
 import { useState } from 'react';
 import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
+import Image from 'next/image';
 
 interface Activity {
   id: string;
@@ -135,11 +136,16 @@ export default function ActivityClient() {
                 className="flex items-start gap-4 p-4 rounded-lg bg-gray-800/50"
               >
                 {activity.user && (
-                  <img
-                    src={activity.user.avatar}
-                    alt={activity.user.name}
-                    className="w-10 h-10 rounded-lg"
-                  />
+                  <div className="relative w-10 h-10">
+                    <Image
+                      src={activity.user.avatar}
+                      alt={activity.user.name}
+                      fill
+                      sizes="40px"
+                      className="rounded-lg object-cover"
+                      unoptimized // Since we're using a UI avatar generator service
+                    />
+                  </div>
                 )}
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-1">

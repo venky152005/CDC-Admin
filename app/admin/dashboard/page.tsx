@@ -89,7 +89,7 @@ export default function Dashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-medium text-white">Dashboard</h1>
-          <p className="text-sm text-gray-400">Here is today's report and performances</p>
+          <p className="text-sm text-gray-400">Here is today&apos;s report and performances</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 text-sm">

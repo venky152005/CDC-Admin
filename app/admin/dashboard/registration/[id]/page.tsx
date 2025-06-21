@@ -1,5 +1,11 @@
 import StudentDetailsClient from './student-details-client';
 
-export default function StudentDetailsPage({ params }: { params: { id: string } }) {
+interface PageProps {
+  params: {
+    id: string;
+  };
+}
+
+export default function StudentDetailsPage({ params }: PageProps) {
   return <StudentDetailsClient studentId={params.id} />;
 } 

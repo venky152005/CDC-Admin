@@ -20,12 +20,52 @@ import {
   PencilIcon
 } from '@heroicons/react/24/outline';
 
+// Define Student interface
+interface Student {
+  _id: string;
+  studentName?: string;
+  gender?: string;
+  dob?: string;
+  email?: string;
+  phone?: string;
+  parentMobile?: string;
+  nativeLocation?: string;
+  registerNumber?: string;
+  ugDegree?: string;
+  ugStream?: string;
+  batch?: string;
+  tenthScore?: string;
+  tenthYOP?: string;
+  twelthScore?: string;
+  twelthYOP?: string;
+  diplomaScore?: string;
+  diplomaYOP?: string;
+  ugScoreCGPA?: string;
+  activeBacklogs?: string;
+  interestedStream?: string;
+  anyOnlineCourse?: string;
+  aadharNumber?: string;
+  panNumber?: string;
+  isAccepted?: boolean;
+  [key: string]: string | boolean | undefined | null; // Allow for additional dynamic properties
+}
+
+// Define error type for API errors
+interface ApiError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message?: string;
+}
+
 interface StudentDetailsProps {
   studentId: string;
 }
 
 export default function StudentDetailsClient({ studentId }: StudentDetailsProps) {
-  const [student, setStudent] = useState<any>(null);
+  const [student, setStudent] = useState<Student | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -60,7 +100,7 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
           if (Array.isArray(response.data.register)) {
             // If it's an array, find the student with matching ID
             const foundStudent = response.data.register.find(
-              (s: any) => s._id === studentId
+              (s: Student) => s._id === studentId
             );
             
             if (foundStudent) {
@@ -84,12 +124,13 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
         }
         
         setLoading(false);
-      } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Failed to load student data';
+      } catch (err: unknown) {
+        const error = err as ApiError;
+        const errorMessage = error.response?.data?.message || 'Failed to load student data';
         setError(errorMessage);
         toast.error(errorMessage);
         setLoading(false);
-        console.error('Error fetching student details:', err);
+        console.error('Error fetching student details:', error);
       }
     };
 
@@ -125,20 +166,23 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
       if (response.data.success) {
         // Update the student state to reflect acceptance
         setStudent({
-          ...student,
+          ...student!,
           isAccepted: true
         });
         
-        toast.success(`${student.studentName} has been accepted successfully`, { id: loadingToast });
+        toast.success(`${student!.studentName} has been accepted successfully`, { id: loadingToast });
       }
-    } catch (err: any) {
-      toast.error(`Failed to accept student: ${err.message}`, { id: loadingToast });
+    } catch (err: unknown) {
+      const error = err as ApiError;
+      toast.error(`Failed to accept student: ${error.message}`, { id: loadingToast });
     } finally {
       setActionLoading(false);
     }
   };
   
   const handleDelete = async () => {
+    if (!student) return;
+    
     const confirm = window.confirm(`Are you sure you want to delete ${student.studentName}'s record?`);
     
     if (!confirm) return;
@@ -160,14 +204,15 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
       console.log(response.data);
 
       if(response.data.success){
-      toast.success(`${student.studentName}'s record has been deleted`, { id: loadingToast });
-      // Navigate back to the students list
-      setTimeout(() => {
-        router.push('/admin/dashboard/registration');
-      }, 1000);
-    }
-    } catch (err: any) {
-      toast.error(`Failed to delete student: ${err.message}`, { id: loadingToast });
+        toast.success(`${student.studentName}'s record has been deleted`, { id: loadingToast });
+        // Navigate back to the students list
+        setTimeout(() => {
+          router.push('/admin/dashboard/registration');
+        }, 1000);
+      }
+    } catch (err: unknown) {
+      const error = err as ApiError;
+      toast.error(`Failed to delete student: ${error.message}`, { id: loadingToast });
     } finally {
       setActionLoading(false);
     }

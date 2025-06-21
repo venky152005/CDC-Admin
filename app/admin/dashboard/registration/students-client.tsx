@@ -9,8 +9,29 @@ import {
   PlusIcon
 } from '@heroicons/react/24/outline';
 
+// Define Student interface
+interface Student {
+  _id: string;
+  studentName?: string;
+  email?: string;
+  registerNumber?: string;
+  ugStream?: string;
+  batch?: string;
+  [key: string]: string | boolean | undefined | null; // Allow for additional dynamic properties
+}
+
+// Define error type for API errors
+interface ApiError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message?: string;
+}
+
 export default function StudentsClient() {
-  const [students, setStudents] = useState([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -44,19 +65,20 @@ export default function StudentsClient() {
           toast.error('Failed to load students data', { id: loadingToast });
         }
         setLoading(false);
-      } catch (err: any) {
-        const errorMessage = err.response?.data?.message || 'Failed to load students data';
+      } catch (err: unknown) {
+        const error = err as ApiError;
+        const errorMessage = error.response?.data?.message || 'Failed to load students data';
         setError(errorMessage);
         toast.error(errorMessage);
         setLoading(false);
-        console.error('Error fetching students:', err);
+        console.error('Error fetching students:', error);
       }
     };
 
     fetchStudents();
   }, []);
 
-  const filteredStudents = students.filter((student: any) => 
+  const filteredStudents = students.filter((student: Student) => 
     student.studentName?.toLowerCase().includes(searchTerm.toLowerCase()) || 
     student.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     student.registerNumber?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -130,7 +152,7 @@ export default function StudentsClient() {
             </thead>
             <tbody className="text-sm">
               {filteredStudents.length > 0 ? (
-                filteredStudents.map((student: any) => (
+                filteredStudents.map((student: Student) => (
                   <tr key={student._id} className="border-b border-gray-800 last:border-0 hover:bg-gray-800/30">
                     <td className="py-4 px-6">
                       <div className="flex items-center">

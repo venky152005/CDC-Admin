@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,29 +29,35 @@ export default function StudentsClient() {
   const [file, setFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   
   const [students, setStudents] = useState<Student[]>([]);
-  const [search, setSearch] = useState("");
 
   useEffect(()=>{
-    try{
     const fetchStudents = async ()=>{
-      const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstudents`,{
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });   
-      setStudents(response.data.students);
-      };
-      fetchStudents();
-    }
-    catch(error){
-      toast({
-        title: "Error",
-        description: "Failed to fetch students",
-      });
-    }
+      try {
+        const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstudents`,{
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        });   
+        setStudents(response.data.students);
+      } catch {
+        toast({
+          title: "Error",
+          description: "Failed to fetch students",
+        });
+      }
+    };
+    fetchStudents();
   },[]);
+
+  // Filter students based on search term
+  const filteredStudents = students.filter(student => 
+    student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    student.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    student.department.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -96,31 +101,9 @@ export default function StudentsClient() {
         });
       }
       
-      
-    //   // Simulate adding new students from the Excel file
-    //   const newStudents = [
-    //     {
-    //       id: (students.length + 1).toString(),
-    //       name: "Excel Student 1",
-    //       email: "excel1@example.com",
-    //       department: "Data Science",
-    //       year: "1st Year",
-    //       dateAdded: new Date().toISOString().split("T")[0]
-    //     },
-    //     {
-    //       id: (students.length + 2).toString(),
-    //       name: "Excel Student 2",
-    //       email: "excel2@example.com",
-    //       department: "Information Technology",
-    //       year: "2nd Year",
-    //       dateAdded: new Date().toISOString().split("T")[0]
-    //     }
-    //   ];
-      
-      //   setStudents([...students, ...newStudents]);
       setFile(null);
       setDialogOpen(false);
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "Failed to upload students",
@@ -146,7 +129,6 @@ export default function StudentsClient() {
     setIsLoading(true);
     
     try {
-     
         const response = await axios.post("http://localhost:8000/admin/addstudentmanually", {name, department, year, email, password},{
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -174,9 +156,7 @@ export default function StudentsClient() {
             variant: "destructive",
           });
         }
-      
-    
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "Failed to add student",
@@ -317,6 +297,8 @@ export default function StudentsClient() {
             <Input 
               placeholder="Search students..." 
               className="w-[240px] bg-gray-800/80 border-gray-700 text-gray-300 h-9"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
             <button className="text-gray-500">
               <EllipsisHorizontalIcon className="w-5 h-5" />
@@ -336,7 +318,7 @@ export default function StudentsClient() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {students.map((student) => (
+                {filteredStudents.map((student) => (
                   <TableRow key={student.id} className="border-gray-800/50 hover:bg-gray-800/50">
                     <TableCell className="font-medium text-white">{student.name}</TableCell>
                     <TableCell className="text-gray-300">{student.email}</TableCell>
@@ -345,7 +327,7 @@ export default function StudentsClient() {
                     <TableCell className="text-gray-300">{student.dateAdded}</TableCell>
                   </TableRow>
                 ))}
-                {students.length === 0 && (
+                {filteredStudents.length === 0 && (
                   <TableRow className="border-gray-800/50">
                     <TableCell colSpan={5} className="text-center text-gray-400">
                       No students found

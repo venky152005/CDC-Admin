@@ -1,5 +1,11 @@
 import StudentEditClient from './student-edit-client';
 
-export default function StudentEditPage({ params }: { params: { id: string } }) {
+interface PageProps {
+  params: {
+    id: string;
+  };
+}
+
+export default function StudentEditPage({ params }: PageProps) {
   return <StudentEditClient studentId={params.id} />;
 }

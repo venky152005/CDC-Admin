@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import {
   MagnifyingGlassIcon,
   PaperClipIcon,
@@ -166,7 +167,7 @@ export default function MessageClient() {
               }`}
             >
               <div className="relative">
-                <img src={contact.avatar} alt={contact.name} className="w-10 h-10 rounded-full" />
+                <Image src={contact.avatar} alt={contact.name} className="w-10 h-10 rounded-full" width={40} height={40} />
                 <div
                   className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-900 ${
                     contact.status === 'online' ? 'bg-green-500' : 'bg-gray-500'
@@ -198,10 +199,12 @@ export default function MessageClient() {
             <div className="p-4 border-b border-gray-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <img
+                  <Image
                     src={selectedContact.avatar}
                     alt={selectedContact.name}
                     className="w-10 h-10 rounded-full"
+                    width={40}
+                    height={40}
                   />
                   <div
                     className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-900 ${
@@ -236,11 +239,13 @@ export default function MessageClient() {
                   key={msg.id}
                   className={`flex items-start gap-3 ${msg.sender === 'me' ? 'flex-row-reverse' : ''}`}
                 >
-                  {msg.sender === 'other' && (
-                    <img
+                  {msg.sender === 'other' && msg.senderAvatar && msg.senderName && (
+                    <Image
                       src={msg.senderAvatar}
                       alt={msg.senderName}
                       className="w-8 h-8 rounded-full"
+                      width={32}
+                      height={32}
                     />
                   )}
                   <div

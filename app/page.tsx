@@ -5,6 +5,16 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 
+// Define error type for API errors
+interface ApiError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message?: string;
+}
+
 export default function Home() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,11 +49,12 @@ export default function Home() {
         // Redirect to dashboard or home page
         router.push('/admin/dashboard');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || 'Login failed. Please try again.';
+    } catch (err: unknown) {
+      const error = err as ApiError;
+      const errorMessage = error.response?.data?.message || 'Login failed. Please try again.';
       setError(errorMessage);
       toast.error(errorMessage, { id: loadingToast });
-      console.error('Login error:', err);
+      console.error('Login error:', error);
     } finally {
       setLoading(false);
     }
@@ -137,7 +148,7 @@ export default function Home() {
             </button>
 
             <div className="text-center text-sm">
-              <span className="text-[#4B5563]">Don't have an account? </span>
+              <span className="text-[#4B5563]">Don&apos;t have an account? </span>
               <a href="#" className="text-[#8B5CF6] hover:text-[#7C3AED] transition-colors">
                 Sign Up
               </a>
