@@ -195,7 +195,7 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
     try {
       // In a real implementation, this would make an API call to delete the student
       // For demo purposes, we'll just simulate a successful response after a delay
-      const response = await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/admin/deleteStudents`, {data:{ _id: studentId },
+      const response = await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/admin/deleteregistration`, {data:{ _id: studentId },
         headers: {
           Authorization: `Bearer ${token}`
         }

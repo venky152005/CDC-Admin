@@ -175,7 +175,7 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
         toast.success('Student updated successfully', { id: loadingToast });
         // Navigate back to student details page
         setTimeout(() => {
-          router.push(`/admin/dashboard/students/${studentId}`);
+          router.push(`/admin/dashboard/registration/${studentId}`);
         }, 1000);
       } else {
         toast.error('Failed to update student', { id: loadingToast });
