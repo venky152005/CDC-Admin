@@ -51,9 +51,9 @@ export default function StaffsClient() {
     try {
       const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/staff`, formData,{
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+            'Content-Type': 'application/json',
+        },
+        withCredentials: true
       });
       if(response.data.success){
         setShowAddModal(false);
@@ -74,10 +74,11 @@ export default function StaffsClient() {
 
   const handleDeleteStaff = async (staffId: string) => {
     try {
-      const response = await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/admin/staff/${staffId}`, {
+      const response = await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/admin/deletestaff`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+          'Content-Type': 'application/json',
+        },
+        withCredentials: true
       });
       if(response.data.success) {
         setStaffs(staffs.filter(staff => staff._id !== staffId));
@@ -92,8 +93,8 @@ export default function StaffsClient() {
       const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstaff`,{
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+        },
+        withCredentials: true
       });
       if(response.data.success){
         setStaffs(response.data.Staffs);

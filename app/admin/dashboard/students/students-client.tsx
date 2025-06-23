@@ -6,18 +6,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { toast } from "@/components/ui/use-toast";
+import toast, { Toaster } from "react-hot-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { PlusIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, EllipsisHorizontalIcon, TrashIcon } from "@heroicons/react/24/outline";
 import axios from "axios";
 
 interface Student {
-  id: string;
+  _id: string;
   name: string;
   email: string;
   department: string;
   year: string;
-  dateAdded: string;
+  createdAt: string;
 }
 
 export default function StudentsClient() {
@@ -30,6 +30,8 @@ export default function StudentsClient() {
   const [isLoading, setIsLoading] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   
   const [students, setStudents] = useState<Student[]>([]);
 
@@ -38,15 +40,13 @@ export default function StudentsClient() {
       try {
         const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstudents`,{
           headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
+            "Content-Type": "application/json",
           },
+          withCredentials: true, 
         });   
         setStudents(response.data.students);
       } catch {
-        toast({
-          title: "Error",
-          description: "Failed to fetch students",
-        });
+        toast.error("Failed to fetch students");
       }
     };
     fetchStudents();
@@ -67,11 +67,7 @@ export default function StudentsClient() {
 
   const handleFileUpload = async () => {
     if (!file) {
-      toast({
-        title: "Error",
-        description: "Please select a file to upload",
-        variant: "destructive",
-      });
+      toast.error("Please select a file to upload");
       return;
     }
 
@@ -83,32 +79,22 @@ export default function StudentsClient() {
     try {
       const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/addstudents`, formData,{
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          "Content-Type": "multipart/form-data",
         },
+        withCredentials: true,
       });
 
       if(response.data.success){
-        toast({
-          title: "Success",
-          description: response.data.message,
-        });
+        toast.success(response.data.message);
       }
       else{
-        toast({
-          title: "Error",
-          description: response.data.message,
-          variant: "destructive",
-        });
+        toast.error(response.data.message);
       }
       
       setFile(null);
       setDialogOpen(false);
     } catch {
-      toast({
-        title: "Error",
-        description: "Failed to upload students",
-        variant: "destructive",
-      });
+      toast.error("Failed to upload students");
     } finally {
       setIsLoading(false);
     }
@@ -118,11 +104,7 @@ export default function StudentsClient() {
     e.preventDefault();
     
     if (!email || !password || !name || !department || !year) {
-      toast({
-        title: "Error",
-        description: "Please fill all fields",
-        variant: "destructive",
-      });
+      toast.error("Please fill all fields");
       return;
     }
 
@@ -131,15 +113,13 @@ export default function StudentsClient() {
     try {
         const response = await axios.post("http://localhost:8000/admin/addstudentmanually", {name, department, year, email, password},{
           headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
+            "Content-Type": "application/json",
           },
+          withCredentials: true,
         });
 
         if(response.data.success){
-          toast({
-            title: "Success",
-            description: response.data.message,
-          });
+          toast.success(response.data.message);
 
           setEmail("");
           setPassword("");
@@ -150,25 +130,79 @@ export default function StudentsClient() {
           setDialogOpen(false);
         }
         else{   
-          toast({
-            title: "Error",
-            description: response.data.message,
-            variant: "destructive",
-          });
+          toast.error(response.data.message);
         }
     } catch {
-      toast({
-        title: "Error",
-        description: "Failed to add student",
-        variant: "destructive",
-      });
+      toast.error("Failed to add student");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleDeleteClick = (student: Student) => {
+    setStudentToDelete(student);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!studentToDelete) return;
+    
+    setIsLoading(true);
+
+    console.log("Deleting student:", studentToDelete._id);
+    
+    try {
+      const response = await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/admin/deletestudent`, { 
+        data:{_id: studentToDelete._id},
+        headers: {
+          "Content-Type": "application/json",
+        },
+        withCredentials: true,
+      }
+      );
+      
+      if (response.data.success) {
+        toast.success("Student deleted successfully");
+        // Remove the student from the local state
+        setStudents(students.filter(s => s._id !== studentToDelete._id));
+      } else {
+        toast.error(response.data.message || "Failed to delete student");
+      }
+    } catch (error) {
+      toast.error("Failed to delete student");
+      console.error(error);
+    } finally {
+      setIsLoading(false);
+      setDeleteDialogOpen(false);
+      setStudentToDelete(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      <Toaster 
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: '#1f2937',
+            color: '#fff',
+            border: '1px solid #374151',
+          },
+          success: {
+            style: {
+              background: '#059669',
+              color: '#fff',
+            },
+          },
+          error: {
+            style: {
+              background: '#dc2626',
+              color: '#fff',
+            },
+          },
+        }}
+      />
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -182,21 +216,21 @@ export default function StudentsClient() {
               Add Student
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="sm:max-w-[600px] bg-gray-900 border-gray-800 text-white">
             <DialogHeader>
               <DialogTitle>Add New Student</DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-gray-300">
                 Add a new student manually or upload a list of students via Excel
               </DialogDescription>
             </DialogHeader>
             
             <Tabs defaultValue="manual" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-4">
-                <TabsTrigger value="manual">Add Manually</TabsTrigger>
-                <TabsTrigger value="excel">Upload Excel</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 mb-4 bg-gray-800 text-white">
+                <TabsTrigger value="manual" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Add Manually</TabsTrigger>
+                <TabsTrigger value="excel" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">Upload Excel</TabsTrigger>
               </TabsList>
               
-              <TabsContent value="manual">
+              <TabsContent value="manual" className="text-gray-100">
                 <form onSubmit={handleManualAdd} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
@@ -260,7 +294,7 @@ export default function StudentsClient() {
                 </form>
               </TabsContent>
               
-              <TabsContent value="excel">
+              <TabsContent value="excel" className="text-gray-100">
                 <div className="space-y-4">
                   <div className="grid w-full items-center gap-4">
                     <div className="flex flex-col space-y-2">
@@ -272,7 +306,7 @@ export default function StudentsClient() {
                         onChange={handleFileChange}
                         className="bg-gray-800 border-gray-700 text-gray-200"
                       />
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-gray-300">
                         File must be in .xlsx or .xls format
                       </p>
                     </div>
@@ -315,21 +349,32 @@ export default function StudentsClient() {
                   <TableHead className="text-gray-400">Department</TableHead>
                   <TableHead className="text-gray-400">Year</TableHead>
                   <TableHead className="text-gray-400">Date Added</TableHead>
+                  <TableHead className="text-gray-400">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredStudents.map((student) => (
-                  <TableRow key={student.id} className="border-gray-800/50 hover:bg-gray-800/50">
+                  <TableRow key={student._id} className="border-gray-800/50 hover:bg-gray-800/50">
                     <TableCell className="font-medium text-white">{student.name}</TableCell>
                     <TableCell className="text-gray-300">{student.email}</TableCell>
                     <TableCell className="text-gray-300">{student.department}</TableCell>
                     <TableCell className="text-gray-300">{student.year}</TableCell>
-                    <TableCell className="text-gray-300">{student.dateAdded}</TableCell>
+                    <TableCell className="text-gray-300">{new Date(student.createdAt).toLocaleString()}</TableCell>
+                    <TableCell className="text-gray-300">
+                      <div className="flex items-center gap-2">
+                        <button 
+                          className="text-gray-500 hover:text-red-500"
+                          onClick={() => handleDeleteClick(student)}
+                        >
+                          <TrashIcon className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 ))}
                 {filteredStudents.length === 0 && (
-                  <TableRow className="border-gray-800/50">
-                    <TableCell colSpan={5} className="text-center text-gray-400">
+                  <TableRow key="no-students-row" className="border-gray-800/50">
+                    <TableCell colSpan={6} className="text-center text-gray-400">
                       No students found
                     </TableCell>
                   </TableRow>
@@ -342,6 +387,34 @@ export default function StudentsClient() {
           </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-gray-900 border-gray-800 text-white">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription className="text-gray-300">
+              Are you sure you want to delete {studentToDelete?.name}? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-6">
+            <Button 
+              variant="outline" 
+              onClick={() => setDeleteDialogOpen(false)}
+              className="bg-transparent border-gray-700 text-gray-300 hover:bg-gray-800 hover:text-white"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleDeleteConfirm} 
+              disabled={isLoading}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isLoading ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 } 

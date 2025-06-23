@@ -40,21 +40,14 @@ export default function StudentsClient() {
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const token = localStorage.getItem('token');
-        
-        if (!token) {
-          setError('Authentication required');
-          setLoading(false);
-          toast.error('Authentication required. Please log in.');
-          return;
-        }
-
+       
         const loadingToast = toast.loading('Loading students...');
 
         const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getregistration`, {},{
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            'Content-Type': 'application/json',
+          },
+          withCredentials: true
         });
 
         if (response.data.success && response.data.register) {

@@ -36,13 +36,11 @@ export default function Home() {
       }, {
         headers: {
           'Content-Type': 'application/json'
-        }
+        },
+        withCredentials: true 
       });
 
-      if (response.data.token) {
-        // Store the token
-        localStorage.setItem('token', response.data.token);
-        
+      if (response.data.success) {
         // Show success toast
         toast.success('Login successful!', { id: loadingToast });
         

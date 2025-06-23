@@ -1,18 +1,19 @@
 'use client';
 
-import { ReactNode } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
+import axios from 'axios';
+import toast, { Toaster } from 'react-hot-toast';
 import { 
   HomeIcon,
   UsersIcon,
   ChatBubbleLeftIcon,
   DocumentChartBarIcon,
-  BanknotesIcon,
-  CreditCardIcon,
   Cog6ToothIcon,
   UserGroupIcon,
-  QuestionMarkCircleIcon
+  QuestionMarkCircleIcon,
+  EnvelopeIcon
 } from '@heroicons/react/24/outline';
 
 const menuItems = [
@@ -24,20 +25,116 @@ const menuItems = [
   { id: 'students', name: 'Student', icon: UsersIcon, path: '/admin/dashboard/students' },
 ];
 
-const paymentItems = [
-  { id: 'payroll', name: 'Payroll', icon: BanknotesIcon, path: '/admin/dashboard/payroll' },
-  { id: 'billing', name: 'Billing', icon: CreditCardIcon, path: '/admin/dashboard/billing' },
-  { id: 'contact', name: 'Contact', icon: CreditCardIcon, path: '/admin/dashboard/contact' },
-];
+// const paymentItems = [
+//   { id: 'payroll', name: 'Payroll', icon: BanknotesIcon, path: '/admin/dashboard/payroll' },
+//   { id: 'billing', name: 'Billing', icon: CreditCardIcon, path: '/admin/dashboard/billing' },
+//   { id: 'contact', name: 'Contact', icon: CreditCardIcon, path: '/admin/dashboard/contact' },
+// ];
 
 const settingsItems = [
   { id: 'settings', name: 'Settings', icon: Cog6ToothIcon, path: '/admin/dashboard/settings' },
   { id: 'user-management', name: 'User Management', icon: UserGroupIcon, path: '/admin/dashboard/user-management' },
+  { id: 'email-template', name: 'Email Templates', icon: EnvelopeIcon, path: '/admin/dashboard/emailtemplate' },
   { id: 'help', name: 'Help & Support', icon: QuestionMarkCircleIcon, path: '/admin/dashboard/help' },
 ];
 
+interface UserProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  avatar?: string;
+}
+
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+
+  const fetchProfile = async () => {
+    setLoading(true);
+    try {
+      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/verify`, {
+      withCredentials: true,
+    });
+
+   if (res.data.loggedIn) {
+      console.log("User is logged in:");
+    }
+
+    } catch (error) {
+      console.error('Error verifying user:', error);
+      toast.error('Error verifying user');
+       window.location.href = '/';
+        return; 
+    }
+
+
+    try {
+      const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getprofile`, {
+        headers: {
+          contentType: 'application/json',
+        },
+        withCredentials: true, 
+      });
+
+      console.log('API Response:', response.data);
+      
+      // Check if response has data and set profile directly from response.data
+      if (response.data) {
+        const profileData = {
+          firstName: response.data.firstName || '',
+          lastName: response.data.lastName || '',
+          email: response.data.email || '',
+          role: 'Administrator' // Since role isn't in the response, setting a default
+        };
+        
+        console.log('Setting profile to:', profileData);
+        setProfile(profileData);
+        setLoading(false); // Explicitly set loading to false here as well
+      } else {
+        toast.error('Failed to load profile');
+        setLoading(false);
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+      toast.error('Error loading profile data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const refreshProfile = () => {
+    fetchProfile();
+    toast.success('Refreshing profile data');
+    setShowProfileMenu(false);
+  };
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (showProfileMenu && !(event.target as Element).closest('.profile-menu-container')) {
+        setShowProfileMenu(false);
+      }
+    };
+
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [showProfileMenu]);
+
+  const handleLogout = () => {
+    try {
+      toast.success('Logged out successfully');
+      window.location.href = '/';
+    } catch {
+      // Empty catch block with no parameter to avoid unused variable warning
+      toast.error('Failed to logout');
+    }
+  };
 
   const renderMenuSection = (items: typeof menuItems, title?: string) => (
     <div className="mb-8">
@@ -63,6 +160,29 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#0F1117] flex">
+      <Toaster 
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: '#1f2937',
+            color: '#fff',
+            border: '1px solid #374151',
+          },
+          success: {
+            style: {
+              background: '#059669',
+              color: '#fff',
+            },
+          },
+          error: {
+            style: {
+              background: '#dc2626',
+              color: '#fff',
+            },
+          },
+        }}
+      />
       {/* Sidebar */}
       <aside className="w-[240px] bg-[#0F1117] border-r border-gray-800/50 py-5 px-4 flex flex-col">
         {/* Logo */}
@@ -75,17 +195,21 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         {renderMenuSection(menuItems, 'MAIN MENU')}
         
         {/* Payments */}
-        {renderMenuSection(paymentItems, 'PAYMENTS')}
+        {/* {renderMenuSection(paymentItems, 'PAYMENTS')} */}
         
         {/* Settings */}
-        {renderMenuSection(settingsItems)}
+        {renderMenuSection(settingsItems, 'SETTINGS')}
 
         {/* User Profile */}
-        <div className="mt-auto pt-4 border-t border-gray-800/50">
-          <div className="flex items-center gap-3 px-4">
+        <div className="mt-auto pt-4 border-t border-gray-800/50 profile-menu-container">
+          <div className="flex flex-col px-4">
+            <div 
+              className="flex items-center gap-3 cursor-pointer"
+              onClick={() => setShowProfileMenu(!showProfileMenu)}
+            >
             <div className="relative w-8 h-8">
               <Image
-                src="https://ui-avatars.com/api/?name=Austin+Martin&background=818cf8&color=fff"
+                  src={profile?.avatar || `https://ui-avatars.com/api/?name=${profile?.firstName || 'User'}+${profile?.lastName || 'Profile'}&background=818cf8&color=fff`}
                 alt="User"
                 fill
                 sizes="32px"
@@ -94,10 +218,63 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               />
             </div>
             <div>
-              <p className="text-[13px] font-medium text-white">Austin Martin</p>
-              <p className="text-[11px] text-gray-500">HR Manager</p>
+                {loading ? (
+                <div className="space-y-1">
+                  <div className="h-3 w-20 bg-gray-800 animate-pulse rounded"></div>
+                  <div className="h-2 w-16 bg-gray-800 animate-pulse rounded"></div>
+                </div>
+              ) : profile ? (
+                <div key={`profile-${profile.firstName}-${Date.now()}`}>
+                  <p className="text-[13px] font-medium text-white">{`${profile.firstName} ${profile.lastName}`}</p>
+                  <p className="text-[11px] text-gray-500">{profile.role}</p>
+                </div>
+              ) : (
+                <div key="no-profile">
+                  <p className="text-[13px] font-medium text-white">Guest User</p>
+                  <p className="text-[11px] text-gray-500">Not logged in</p>
+                </div>
+              )}
+              </div>
             </div>
+            <button 
+              onClick={refreshProfile}
+              className="mt-2 text-xs text-gray-400 hover:text-gray-300 self-end"
+            >
+              Refresh
+            </button>
           </div>
+          
+          {/* Profile Dropdown Menu */}
+          {showProfileMenu && (
+            <div className="absolute bottom-16 left-4 w-[220px] bg-gray-900 border border-gray-800 rounded-lg shadow-lg py-1 z-10">
+              <div className="px-4 py-2 border-b border-gray-800">
+                <p className="text-sm font-medium text-white">{profile ? `${profile.firstName} ${profile.lastName}` : 'User'}</p>
+                <p className="text-xs text-gray-500">{profile?.email || 'Loading...'}</p>
+              </div>
+              <div className="py-1">
+                <a href="/admin/dashboard/profile" className="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800">
+                  View Profile
+                </a>
+                <button 
+                  onClick={refreshProfile}
+                  className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-800"
+                >
+                  Refresh Profile
+                </button>
+                <a href="/admin/dashboard/settings" className="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800">
+                  Settings
+                </a>
+              </div>
+              <div className="border-t border-gray-800 py-1">
+                <button 
+                  onClick={handleLogout}
+                  className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-800"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </aside>
 

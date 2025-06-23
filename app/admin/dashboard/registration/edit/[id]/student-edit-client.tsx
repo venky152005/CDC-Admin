@@ -76,21 +76,14 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
   useEffect(() => {
     const fetchStudentDetails = async () => {
       try {
-        const token = localStorage.getItem('token');
-        
-        if (!token) {
-          setError('Authentication required');
-          setLoading(false);
-          toast.error('Authentication required. Please log in.');
-          return;
-        }
 
         const loadingToast = toast.loading('Loading student details...');
 
         const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getregistration`, { _id: studentId }, {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            'Content-Type': 'application/json',
+          },
+          withCredentials: true
         });
 
         if (response.data.success) {
@@ -153,21 +146,15 @@ export default function StudentEditClient({ studentId }: StudentEditProps) {
     const loadingToast = toast.loading('Saving changes...');
 
     try {
-      const token = localStorage.getItem('token');
-      
-      if (!token) {
-        toast.error('Authentication required. Please log in.', { id: loadingToast });
-        setSaving(false);
-        return;
-      }
 
       // Make API call to update student data
       const response = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/admin/updateregistration`, 
         { ...student },
         {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            'Content-Type': 'application/json',
+          },
+          withCredentials: true
         }
       );
 

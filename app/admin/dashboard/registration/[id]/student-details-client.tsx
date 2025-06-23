@@ -74,14 +74,6 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
   useEffect(() => {
     const fetchStudentDetails = async () => {
       try {
-        const token = localStorage.getItem('token');
-        
-        if (!token) {
-          setError('Authentication required');
-          setLoading(false);
-          toast.error('Authentication required. Please log in.');
-          return;
-        }
 
         const loadingToast = toast.loading('Loading student details...');
 
@@ -89,8 +81,9 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
         // For now, we'll simulate getting student details from the same endpoint
         const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getregistration`, { _id: studentId }, {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            'Content-Type': 'application/json',
+          },
+          withCredentials: true
         });
 
         console.log("API Response:", response.data); // Log the full response
@@ -149,16 +142,15 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
   const handleAccept = async () => {
     setActionLoading(true);
     const loadingToast = toast.loading('Processing acceptance...');
-
-    const token = localStorage.getItem('token');
     
     try {
       // In a real implementation, this would make an API call to accept the student
       // For demo purposes, we'll just simulate a successful response after a delay
-      const response = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/admin/acceptStudents`, { _id: studentId }, {
+      const response = await axios.put(`${process.env.NEXT_PUBLIC_API_URL}/admin/acceptregistration`, { _id: studentId }, {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
+          'Content-Type': 'application/json',
+        },
+        withCredentials: true
       });
 
       console.log("API Response:", response.data); // Log the full response
@@ -190,15 +182,15 @@ export default function StudentDetailsClient({ studentId }: StudentDetailsProps)
     setActionLoading(true);
     const loadingToast = toast.loading('Processing deletion...');
 
-    const token = localStorage.getItem('token');
     
     try {
       // In a real implementation, this would make an API call to delete the student
       // For demo purposes, we'll just simulate a successful response after a delay
       const response = await axios.delete(`${process.env.NEXT_PUBLIC_API_URL}/admin/deleteregistration`, {data:{ _id: studentId },
         headers: {
-          Authorization: `Bearer ${token}`
-        }
+          'Content-Type': 'application/json',
+        },
+        withCredentials: true
       })
 
       console.log(response.data);
