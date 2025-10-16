@@ -59,16 +59,11 @@ export default function SettingsClient() {
   const fetchProfile = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        toast.error('Authentication token not found');
-        return;
-      }
-
       const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getprofile`, {
         headers: {
-          Authorization: `Bearer ${token}`,
+         "Content-Type": "application/json",
         },
+        withCredentials: true,
       });
 
       if (response.data) {
@@ -163,12 +158,6 @@ export default function SettingsClient() {
     setChangingPassword(true);
     
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        toast.error('Authentication token not found');
-        return;
-      }
-
       const response = await axios.post(
         `${process.env.NEXT_PUBLIC_API_URL}/admin/updateprofile`,
         {
@@ -177,9 +166,9 @@ export default function SettingsClient() {
         },
         {
           headers: {
-            Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
+          withCredentials: true,
         }
       );
 

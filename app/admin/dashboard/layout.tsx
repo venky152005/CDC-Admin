@@ -188,7 +188,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         {/* Logo */}
         <div className="flex items-center gap-2 px-4 mb-8">
           <div className="text-purple-500 text-xl">✕</div>
-          <span className="text-[15px] font-medium text-white">JIT CDC</span>
+          <span className="text-[15px] font-medium text-white">IT CDC</span>
         </div>
 
         {/* Main Menu */}

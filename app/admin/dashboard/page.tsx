@@ -2,13 +2,205 @@
 
 import { EllipsisHorizontalIcon } from '@heroicons/react/24/outline';
 import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { ApexOptions } from 'apexcharts';
+import { useRouter } from 'next/navigation';
+import axios from "axios";
 
-// Import ApexCharts on client side only
 const Chart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
+interface ApiError {
+  response?: {
+    data?: {
+      message?: string;
+    };
+  };
+  message?: string;
+}
+
+interface Registration {
+    _id?: string;
+    studentName: string;
+    registerNumber: string;
+    ugDegree: string;
+    ugStream: string;
+    gender: string;
+    dob: string;
+    batch: string;
+    tenthScore: string;
+    tenthYOP: string;
+    twelthScore: string;
+    twelthYOP: string;
+    diplomaScore: string;
+    diplomaYOP: string;
+    ugScoreCGPA: string;
+    email: string;
+    phone: string;
+    parentMobile: string;
+    nativeLocation: string;
+    interestedStream: string;
+    aadharNumber: string;
+    panNumber: string;
+    anyOnlineCourse: string;
+    activeBacklogs:string;
+    isAccepted: Boolean;
+};
+
+interface staff{
+  _id?: string;
+  firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    role: string;
+    department: string;
+    createdAt: Date;
+    updatedAt: Date;
+};
+
+interface Activity {
+  id: string;
+  role?: string;
+  status?: 'pending' | 'completed' | 'cancelled';
+  user?: {
+    name: string;
+    avatar: string;
+  };
+}
+
+// Define interfaces for API responses
+interface RegistrationData {
+  _id?: string;
+  studentName: string;
+  ugStream?: string;
+  createdAt?: string;
+  isAccepted?: boolean;
+}
+
+interface StaffData {
+  _id?: string;
+  firstName: string;
+  lastName: string;
+  department?: string;
+  createdAt?: string;
+  status?: 'pending' | 'completed' | 'cancelled';
+}
+
 export default function Dashboard() {
-  // Performance Chart Options
+  const router = useRouter();
+  const [ error, setError ] = useState('');
+  const [ registrations, setRegistration] = useState<Registration[]>([]);
+  const [ students, setStudents ] = useState([]);
+  const [ newstudents, setNewStudents ] = useState([]);
+  const [ staffs, setStaffs ] = useState<staff[]>([]);
+  const [ chartData, setChartData ] = useState<number[]>([]);
+  const [ chartLabels, setChartLabels ] = useState<string[]>([]);
+
+  useEffect(() => {
+    const fetchRegistrations = async () => {
+       try {
+        const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/admin/getregistration`, {},{
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          withCredentials: true
+        });
+
+        if (response.data.success && response.data.register) {
+          setRegistration(response.data.register);
+          const data = response.data.register;
+          const registrationsByDate: Record<string, number> = {};
+          data.forEach((reg: any) => {
+          const date = new Date(reg.createdAt).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          });
+          registrationsByDate[date] = (registrationsByDate[date] || 0) + 1;
+         });
+
+        const chartLabels = Object.keys(registrationsByDate);
+        const chartData = Object.values(registrationsByDate);
+
+        setChartLabels(chartLabels);
+        setChartData(chartData);
+
+          console.log("registration:",registrations);
+          toast.success(`${response.data.register.length} students loaded successfully`);
+        } else {
+          setError('Failed to load students data');
+          toast.error('Failed to load students data');
+        }
+      } catch (err: unknown) {
+        const error = err as ApiError;
+        const errorMessage = error.response?.data?.message || 'Failed to load students data';
+        setError(errorMessage);
+        toast.error(errorMessage);
+        console.error('Error fetching students:', error);
+      }
+    }
+
+    fetchRegistrations();
+
+    const fetchStudents = async ()=>{
+      try {
+        const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstudents`,{
+          headers: {
+            "Content-Type": "application/json",
+          },
+          withCredentials: true, 
+        });   
+        setStudents(response.data.students);
+const students = response.data.students || []; // ensure it's from your API
+
+const sevenDaysAgo = new Date();
+sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+const recentStudents = students.filter((student: any) => {
+  const createdAt = new Date(student.createdAt);
+  return createdAt.getTime() >= sevenDaysAgo.getTime();
+});
+
+setNewStudents(recentStudents.length); 
+      } catch {
+        toast.error("Failed to fetch students");
+      }
+    };
+
+    fetchStudents();
+
+     const fetchStaffs = async()=>{
+          const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/admin/getstaff`,{
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            withCredentials: true
+          });
+          if(response.data.success){
+            setStaffs(response.data.Staffs);
+          }
+        };
+
+        fetchStaffs();
+  },[]);
+
+  const getLast7Days = () => {
+  const days: string[] = [];
+  const today = new Date();
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+    date.setDate(today.getDate() - i);
+
+    const day = date.getDate();
+    const month = date.toLocaleString('default', { month: 'short' }); // Jun, Jul, etc.
+
+    days.push(`${day} ${month}`);
+  }
+
+  return days;
+};
+
   const performanceOptions: ApexOptions = {
     chart: {
       type: 'bar',
@@ -30,7 +222,7 @@ export default function Dashboard() {
     },
     dataLabels: { enabled: false },
     xaxis: {
-      categories: ['1 Jun', '2 Jun', '3 Jun', '4 Jun', '5 Jun', '6 Jun', '7 Jun'],
+      categories: getLast7Days(),
       labels: {
         style: { colors: '#9CA3AF', fontSize: '12px' }
       },
@@ -46,14 +238,13 @@ export default function Dashboard() {
     tooltip: { enabled: false }
   };
 
-  // Attendance Chart Options
   const attendanceOptions: ApexOptions = {
     chart: {
       type: 'donut',
       background: 'transparent'
     },
     colors: ['#7C3AED', '#F97316', '#EF4444'],
-    labels: ['Present', 'On Leave', 'Absent'],
+    labels: ['Registration', 'Staffs', 'Students'],
     stroke: { width: 0 },
     dataLabels: { enabled: false },
     legend: { show: false },
@@ -106,10 +297,10 @@ export default function Dashboard() {
       {/* Stats Grid */}
       <div className="grid grid-cols-4 gap-4">
         {[
-          { title: 'Total Employees', value: '12600', change: '+25% from last quarter' },
-          { title: 'Job Application', value: '1186', change: '+35% from last quarter' },
-          { title: 'New Employees', value: '22', change: '+25% from last quarter' },
-          { title: 'Satisfaction Rate', value: '89.9%', change: '+18% from last quarter' },
+          { title: 'Total Students', value: students.length, change: '+25% from last quarter' },
+          { title: 'Student Registration', value: registrations.length, change: '+35% from last quarter' },
+          { title: 'New Students', value: newstudents, change: '+25% from last quarter' },
+          { title: 'Staffs', value: staffs.length, change: '+18% from last quarter' },
         ].map((stat, index) => (
           <div key={index} className="bg-gray-900/50 rounded-xl p-4">
             <div className="flex items-center justify-between mb-3">
@@ -131,7 +322,7 @@ export default function Dashboard() {
         {/* Employee Performance Chart */}
         <div className="bg-gray-900/50 rounded-xl p-4">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-medium text-white">Employee Performance</h2>
+            <h2 className="text-base font-medium text-white">Recent Registration</h2>
             <div className="flex items-center gap-3">
               <select className="bg-gray-800 text-gray-400 text-sm rounded-lg px-3 py-1.5 border border-gray-700">
                 <option>Weekly</option>
@@ -145,7 +336,8 @@ export default function Dashboard() {
             <Chart
               type="bar"
               height="100%"
-              series={[{ name: 'Performance', data: [40, 35, 35, 50, 40, 30, 45] }]}
+              series={[{ name: 'Registration', data: chartData }]}
+              categories={chartLabels}
               options={performanceOptions}
             />
           </div>
@@ -154,9 +346,9 @@ export default function Dashboard() {
         {/* Employee Attendance Chart */}
         <div className="bg-gray-900/50 rounded-xl p-4">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-medium text-white">Employee Attendance</h2>
+            <h2 className="text-base font-medium text-white">Overall Report</h2>
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-400">6 June 2024</span>
+              <span className="text-sm text-gray-400">{new Date().toLocaleDateString('en-GB', {day: 'numeric',month: 'long',year: 'numeric',})}</span>
               <button className="text-gray-500">
                 <EllipsisHorizontalIcon className="w-5 h-5" />
               </button>
@@ -167,7 +359,7 @@ export default function Dashboard() {
               <Chart
                 type="donut"
                 height="100%"
-                series={[12562, 25, 40]}
+                series={[registrations.length, staffs.length, students.length]}
                 options={attendanceOptions}
               />
             </div>
@@ -176,8 +368,8 @@ export default function Dashboard() {
                 <div className="w-2 h-2 rounded-full bg-purple-600"></div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-400">Present</span>
-                    <span className="text-gray-300">12562</span>
+                    <span className="text-gray-400">Registration</span>
+                    <span className="text-gray-300">{registrations.length}</span>
                   </div>
                 </div>
               </div>
@@ -185,8 +377,8 @@ export default function Dashboard() {
                 <div className="w-2 h-2 rounded-full bg-orange-500"></div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-400">On Leave</span>
-                    <span className="text-gray-300">25</span>
+                    <span className="text-gray-400">Staffs</span>
+                    <span className="text-gray-300">{staffs.length}</span>
                   </div>
                 </div>
               </div>
@@ -194,21 +386,23 @@ export default function Dashboard() {
                 <div className="w-2 h-2 rounded-full bg-red-500"></div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-400">Absent</span>
-                    <span className="text-gray-300">4</span>
+                    <span className="text-gray-400">Students</span>
+                    <span className="text-gray-300">{students.length}</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-          <button className="w-full mt-4 py-2 text-sm text-gray-400 border border-gray-800 rounded-lg hover:bg-gray-800/50">
+          <button onClick={() => {
+            router.push('/admin/dashboard/registration');
+          }} className="w-full mt-4 py-2 text-sm text-gray-400 border border-gray-800 rounded-lg hover:bg-gray-800/50">
             View Full Details
           </button>
         </div>
       </div>
 
       {/* Employees Table */}
-      <div className="bg-gray-900/50 rounded-xl p-4">
+     <div className="bg-gray-900/50 rounded-xl p-4">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-medium text-white">Employees</h2>
           <div className="flex items-center gap-2">
@@ -224,22 +418,18 @@ export default function Dashboard() {
               <th className="text-left pb-3 font-normal">ID</th>
               <th className="text-left pb-3 font-normal">Employee Name</th>
               <th className="text-left pb-3 font-normal">Role</th>
-              <th className="text-left pb-3 font-normal">Contract</th>
-              <th className="text-left pb-3 font-normal">Team</th>
-              <th className="text-left pb-3 font-normal">Workplace</th>
+              <th className="text-left pb-3 font-normal">Department</th>
               <th className="text-left pb-3 font-normal">Status</th>
-              <th className="text-left pb-3 font-normal">Attendance Rate</th>
               <th className="text-left pb-3 font-normal"></th>
             </tr>
           </thead>
           <tbody className="text-sm">
             <tr>
-              <td className="py-3 text-gray-400">#ZY9583</td>
-              <td className="py-3 text-gray-300">Austin McCoy</td>
-              <td className="py-3 text-gray-400">UX Engineer</td>
-              <td className="py-3 text-gray-400">Full Time</td>
-              <td className="py-3 text-gray-400">Team Alpha</td>
-              <td className="py-3 text-gray-400">Remote</td>
+              <td className="py-3 text-gray-400">{staffs[0]?._id}</td>
+              <td className="py-3 text-gray-300">{staffs[0]?.firstName}</td>
+              <td className="py-3 text-gray-400">{staffs[0]?.role}</td>
+              <td className="py-3 text-gray-400">{staffs[0]?.department}</td>
+              <td className="py-3 text-gray-400">Active</td>
               <td className="py-3">
                 <span className="px-2 py-1 text-xs rounded-full bg-green-400/10 text-green-400">
                   Active
@@ -257,12 +447,11 @@ export default function Dashboard() {
               </td>
             </tr>
             <tr>
-              <td className="py-3 text-gray-400">#ZY9582</td>
-              <td className="py-3 text-gray-300">Darlene Robertson</td>
-              <td className="py-3 text-gray-400">Sales Manager</td>
-              <td className="py-3 text-gray-400">Part-time</td>
-              <td className="py-3 text-gray-400">Team Phone</td>
-              <td className="py-3 text-gray-400">On-site</td>
+              <td className="py-3 text-gray-400">{registrations[0]?._id}</td>
+              <td className="py-3 text-gray-300">{registrations[0]?.studentName}</td>
+              <td className="py-3 text-gray-400">Student</td>
+              <td className="py-3 text-gray-400">{registrations[0]?.ugDegree} {registrations[0]?.ugStream}</td>
+              <td className="py-3 text-gray-400">Active</td>
               <td className="py-3">
                 <span className="px-2 py-1 text-xs rounded-full bg-green-400/10 text-green-400">
                   Active
@@ -280,8 +469,8 @@ export default function Dashboard() {
               </td>
             </tr>
           </tbody>
-        </table>
+        </table>     
       </div>
-    </div>
+  </div>
   );
 }
