@@ -44,7 +44,8 @@ interface Registration {
     panNumber: string;
     anyOnlineCourse: string;
     activeBacklogs:string;
-    isAccepted: Boolean;
+    isAccepted: boolean;
+    createdAt: Date;
 };
 
 interface staff{
@@ -59,33 +60,19 @@ interface staff{
     updatedAt: Date;
 };
 
-interface Activity {
-  id: string;
-  role?: string;
-  status?: 'pending' | 'completed' | 'cancelled';
-  user?: {
+interface Student {
+  _id?: string;
     name: string;
-    avatar: string;
-  };
-}
+    department: string;
+    year: string;
+    email: string;
+    password: string;
+    otp: string;
+    otpExpires: Date;
+    createdAt?: Date;
+    updatedAt?: Date;
+};
 
-// Define interfaces for API responses
-interface RegistrationData {
-  _id?: string;
-  studentName: string;
-  ugStream?: string;
-  createdAt?: string;
-  isAccepted?: boolean;
-}
-
-interface StaffData {
-  _id?: string;
-  firstName: string;
-  lastName: string;
-  department?: string;
-  createdAt?: string;
-  status?: 'pending' | 'completed' | 'cancelled';
-}
 
 export default function Dashboard() {
   const router = useRouter();
@@ -111,7 +98,7 @@ export default function Dashboard() {
           setRegistration(response.data.register);
           const data = response.data.register;
           const registrationsByDate: Record<string, number> = {};
-          data.forEach((reg: any) => {
+          data.forEach((reg: Registration) => {
           const date = new Date(reg.createdAt).toLocaleDateString('en-IN', {
           day: '2-digit',
           month: 'short',
@@ -129,7 +116,7 @@ export default function Dashboard() {
           toast.success(`${response.data.register.length} students loaded successfully`);
         } else {
           setError('Failed to load students data');
-          toast.error('Failed to load students data');
+          toast.error('Failed to load students data: ' + error);
         }
       } catch (err: unknown) {
         const error = err as ApiError;
@@ -155,8 +142,7 @@ const students = response.data.students || []; // ensure it's from your API
 
 const sevenDaysAgo = new Date();
 sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-const recentStudents = students.filter((student: any) => {
+const recentStudents = students.filter((student: Student) => {
   const createdAt = new Date(student.createdAt);
   return createdAt.getTime() >= sevenDaysAgo.getTime();
 });

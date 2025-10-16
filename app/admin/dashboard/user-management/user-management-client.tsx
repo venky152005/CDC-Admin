@@ -204,6 +204,7 @@ export default function UserManagementClient() {
       if (count > highestCount) {
         mostCommonDept = dept;
         highestCount = count;
+        console.log('Most common department so far:', mostCommonDept, 'with count:', highestCount);
       }
     });
     
