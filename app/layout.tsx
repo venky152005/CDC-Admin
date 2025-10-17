@@ -16,6 +16,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "CDC Admin",
   description: "JIT CDC Admin Dashboard",
+  icons: {
+    icon: {
+      url: "/IT CDC.svg"
+    }
+  }
 };
 
 export default function RootLayout({
